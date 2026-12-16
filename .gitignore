@@ -1,5 +1,7 @@
 node_modules/
 .venv-blender/
 blender/previews/
+__pycache__/
+*.pyc
 *.blend1
 .DS_Store
