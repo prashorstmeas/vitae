@@ -1,0 +1,5 @@
+node_modules/
+.venv-blender/
+blender/previews/
+*.blend1
+.DS_Store

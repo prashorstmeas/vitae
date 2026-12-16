@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VITAE — Human Biology Lifecycle Simulation</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/build/three.module.js",
+        "three/addons/": "/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-pulse"></div>
+        <div>
+          <h1>VITAE <span class="brand-sub">Human Biology Lifecycle Simulator</span></h1>
+          <p class="brand-caption">Multi-scale embryogenesis, organ physiology, hallmarks of aging &amp; mortality engine</p>
+        </div>
+      </div>
+
+      <div class="hero-metrics">
+        <div class="hero-chip">
+          <span class="chip-label">Chronological Age</span>
+          <strong id="hud-age" class="mono">Prenatal Wk 0d0</strong>
+        </div>
+        <div class="hero-chip">
+          <span class="chip-label">Epigenetic Age</span>
+          <strong id="hud-bio-age" class="mono">0.0 yrs</strong>
+        </div>
+        <div class="hero-chip">
+          <span class="chip-label">Systemic Reserve</span>
+          <strong id="hud-reserve" class="mono">0.0%</strong>
+        </div>
+        <div class="hero-chip stage-chip">
+          <span class="chip-label">Biological Stage</span>
+          <strong id="hud-stage">Zygote</strong>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btn-cohort" class="btn btn-secondary" title="Compare Kaplan-Meier survival curves across cohorts">Cohort Lab</button>
+        <button id="btn-autopsy" class="btn btn-secondary" title="View Life & Autopsy Report">Life Report</button>
+        <button id="btn-export" class="btn btn-ghost" title="Export trajectory JSON">Export JSON</button>
+      </div>
+    </header>
+
+    <!-- Lifecycle Stage Progress Ribbon -->
+    <nav class="stage-ribbon" id="stage-ribbon" aria-label="Human lifecycle stages"></nav>
+
+    <!-- Main 3-Column Workspace -->
+    <main class="workspace">
+      <!-- LEFT PANEL: Simulation Controls, Genetics & Live Lifestyle -->
+      <section class="panel panel-left">
+        <div class="card">
+          <div class="card-header">
+            <h2>Temporal Controls</h2>
+            <span id="status-badge" class="badge badge-live">ALIVE</span>
+          </div>
+
+          <div class="playback-row">
+            <button id="btn-play" class="btn btn-primary">Pause</button>
+            <button id="btn-step" class="btn btn-secondary" title="Step forward">+1 week</button>
+            <button id="btn-finish" class="btn btn-secondary" title="Simulate immediately to death">To Death</button>
+            <button id="btn-reset" class="btn btn-danger-outline" title="Restart from conception">Reset</button>
+          </div>
+
+          <div class="speed-row">
+            <span class="label-sm">Time Scale</span>
+            <div class="segmented" id="speed-group">
+              <button data-speed="0.5">0.5×</button>
+              <button data-speed="1" class="active">1×</button>
+              <button data-speed="4">4×</button>
+              <button data-speed="15">15×</button>
+            </div>
+          </div>
+          <p class="hint-text" id="stage-summary">Fertilization and mitotic cleavage...</p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Genome &amp; Conception</h2>
+            <span class="hint-pill">Applies on Reset</span>
+          </div>
+
+          <div class="form-grid">
+            <label class="field">
+              <span>Biological Sex</span>
+              <div class="segmented" id="sex-group">
+                <button data-sex="XX" class="active">XX ♀</button>
+                <button data-sex="XY">XY ♂</button>
+              </div>
+            </label>
+
+            <label class="field">
+              <span>Genetic Seed</span>
+              <div class="seed-row">
+                <input id="input-seed" type="number" value="2026" min="1" max="9999999" />
+                <button id="btn-rand-seed" class="btn btn-ghost btn-sm" title="Randomize seed">🎲</button>
+              </div>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Genetic Variant Profile</span>
+            <select id="select-genetics"></select>
+          </label>
+          <p class="hint-text" id="genetics-desc"></p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Environment &amp; Lifestyle</h2>
+            <span class="hint-pill live-pill">Live Modifiable</span>
+          </div>
+
+          <div class="preset-pills" id="lifestyle-presets"></div>
+
+          <div class="sliders" id="lifestyle-sliders">
+            <div class="slider-item">
+              <div class="slider-top"><span>Nutrition Quality</span><strong id="val-nutrition">72%</strong></div>
+              <input type="range" id="sl-nutrition" min="0" max="100" value="72" />
+            </div>
+            <div class="slider-item">
+              <div class="slider-top"><span>Physical Activity</span><strong id="val-exercise">58%</strong></div>
+              <input type="range" id="sl-exercise" min="0" max="100" value="58" />
+            </div>
+            <div class="slider-item">
+              <div class="slider-top"><span>Sleep &amp; Circadian</span><strong id="val-sleepQuality">70%</strong></div>
+              <input type="range" id="sl-sleepQuality" min="0" max="100" value="70" />
+            </div>
+            <div class="slider-item">
+              <div class="slider-top"><span>Chronic Stress Load</span><strong id="val-stressLoad">35%</strong></div>
+              <input type="range" id="sl-stressLoad" min="0" max="100" value="35" />
+            </div>
+            <div class="slider-item">
+              <div class="slider-top"><span>Toxins / Smoking / Air</span><strong id="val-toxinExposure">18%</strong></div>
+              <input type="range" id="sl-toxinExposure" min="0" max="100" value="18" />
+            </div>
+            <div class="slider-item">
+              <div class="slider-top"><span>Modern Medical Access</span><strong id="val-medicalAccess">80%</strong></div>
+              <input type="range" id="sl-medicalAccess" min="0" max="100" value="80" />
+            </div>
+            <div class="slider-item">
+              <div class="slider-top"><span>Geroprotectors (Exp.)</span><strong id="val-geroprotectors">0%</strong></div>
+              <input type="range" id="sl-geroprotectors" min="0" max="100" value="0" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CENTER PANEL: Living 3D Specimen Viewport, ECG & Clinical Vitals -->
+      <section class="panel panel-center">
+        <div class="canvas-stage card">
+          <div id="scene-3d-container" class="scene-3d-container"></div>
+          <canvas id="body-canvas" class="hidden"></canvas>
+
+          <!-- Floating 3D Viewport Toolbar -->
+          <div class="viewport-toolbar">
+            <div class="vp-group">
+              <div class="segmented vp-seg" id="render-mode-group">
+                <button data-render="3d" class="active">3D GLB</button>
+                <button data-render="2d">2D</button>
+              </div>
+              <div class="segmented vp-seg" id="view-mode-group">
+                <button data-view="skin" class="active">Skin</button>
+                <button data-view="xray">X-Ray</button>
+                <button data-view="organs">Organs</button>
+                <button data-view="skeletal">Skeleton</button>
+              </div>
+            </div>
+
+            <div class="vp-group" id="camera-controls-group">
+              <div class="segmented vp-seg" id="cam-preset-group">
+                <button data-cam="full" class="active">Full</button>
+                <button data-cam="face">Face</button>
+                <button data-cam="brain">Brain</button>
+                <button data-cam="thorax">Heart</button>
+                <button data-cam="abdomen">Renal</button>
+              </div>
+              <button id="btn-autorotate" class="vp-icon-btn active" title="Toggle auto-orbit">↻</button>
+            </div>
+          </div>
+
+          <!-- Floating Skin & Outer-Organ Controls Bar (visible in 3D Skin mode) -->
+          <div class="skin-controls-bar" id="skin-controls-bar">
+            <div class="skin-swatches" id="skin-tone-group" title="Skin Phototype (Fitzpatrick I–VI)">
+              <button data-tone="fair" style="--swatch:#f4d5c3" title="Type I–II Fair"></button>
+              <button data-tone="light" class="active" style="--swatch:#e2b398" title="Type II–III Light Warm"></button>
+              <button data-tone="medium" style="--swatch:#c79476" title="Type III–IV Medium"></button>
+              <button data-tone="olive" style="--swatch:#ac7a58" title="Type IV Olive/Tan"></button>
+              <button data-tone="brown" style="--swatch:#805338" title="Type V Brown"></button>
+              <button data-tone="deep" style="--swatch:#533221" title="Type VI Deep"></button>
+            </div>
+            <label class="skin-opacity-ctrl" title="Skin cutaway transparency to inspect internal organs underneath">
+              <span>Skin</span>
+              <input type="range" id="sl-skin-opacity" min="15" max="100" value="100" />
+              <strong id="val-skin-opacity" class="mono">100%</strong>
+            </label>
+          </div>
+
+          <!-- 3D Specimen Scale & Telemetry HUD Overlay -->
+          <div class="viewport-hud" id="viewport-hud-3d">
+            <div class="vp-hud-left mono">
+              <div id="hud3d-scale">Scale: 140 µm</div>
+              <div id="hud3d-cells">Cells: 1</div>
+            </div>
+            <div class="vp-hud-center">Drag to orbit · Scroll to zoom</div>
+            <div class="vp-hud-right mono">
+              <div id="hud3d-stage">ZYGOTE &amp; PRE-IMPLANTATION</div>
+              <div id="hud3d-meta">Sex: XX · DNAm: 0.0y</div>
+            </div>
+          </div>
+
+          <!-- Death Overlay Banner for 3D Mode -->
+          <div id="death-overlay-3d" class="death-overlay hidden">
+            <strong>BIOLOGICAL DEATH — ASYSTOLE</strong>
+            <span id="death-overlay-cause">Multi-Organ Failure</span>
+          </div>
+        </div>
+
+        <div class="ecg-wrap card">
+          <canvas id="ecg-canvas"></canvas>
+        </div>
+
+        <div class="vitals-grid">
+          <div class="vital-card">
+            <span class="vital-label">Heart Rate</span>
+            <div class="vital-val"><span id="v-hr" class="mono">0</span><small>bpm</small></div>
+            <span class="vital-sub" id="v-co">CO 0.00 L/min</span>
+          </div>
+          <div class="vital-card">
+            <span class="vital-label">Blood Pressure</span>
+            <div class="vital-val"><span id="v-bp" class="mono">0/0</span><small>mmHg</small></div>
+            <span class="vital-sub" id="v-vo2">VO2max 0</span>
+          </div>
+          <div class="vital-card">
+            <span class="vital-label">Oxygen / Resp</span>
+            <div class="vital-val"><span id="v-spo2" class="mono">65</span><small>%</small></div>
+            <span class="vital-sub" id="v-rr">RR 0 /min</span>
+          </div>
+          <div class="vital-card">
+            <span class="vital-label">Stature &amp; Mass</span>
+            <div class="vital-val"><span id="v-height" class="mono">0.0</span><small>cm</small></div>
+            <span class="vital-sub" id="v-weight">0 g · BMI 0</span>
+          </div>
+          <div class="vital-card">
+            <span class="vital-label">Brain &amp; Synapses</span>
+            <div class="vital-val"><span id="v-brain" class="mono">0</span><small>g</small></div>
+            <span class="vital-sub" id="v-syn">Synapses 0%</span>
+          </div>
+          <div class="vital-card">
+            <span class="vital-label">Renal / Metabolic</span>
+            <div class="vital-val"><span id="v-egfr" class="mono">0</span><small>eGFR</small></div>
+            <span class="vital-sub" id="v-hba1c">HbA1c 4.9%</span>
+          </div>
+        </div>
+
+        <div class="conditions-bar card">
+          <span class="cond-title">Active Conditions:</span>
+          <div id="conditions-list" class="cond-pills">
+            <span class="cond-pill cond-clear">No chronic pathology</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT PANEL: Tabbed Telemetry (Organs, Cellular, Charts, Events) -->
+      <section class="panel panel-right card">
+        <div class="tabs" id="telemetry-tabs">
+          <button data-tab="organs" class="active">Organs</button>
+          <button data-tab="cellular">Cellular</button>
+          <button data-tab="charts">Charts</button>
+          <button data-tab="events">Timeline</button>
+        </div>
+
+        <!-- TAB 1: ORGAN SYSTEMS -->
+        <div class="tab-pane active" id="tab-organs">
+          <div id="organ-bars" class="organ-list"></div>
+
+          <div class="divider"></div>
+          <h3 class="subhead">Endocrine &amp; Musculoskeletal</h3>
+          <div class="mini-grid">
+            <div class="mini-stat">
+              <span>Sex Hormones</span>
+              <strong id="e-sex" class="mono">2%</strong>
+            </div>
+            <div class="mini-stat">
+              <span>IGF-1 Anabolic</span>
+              <strong id="e-igf1" class="mono">35%</strong>
+            </div>
+            <div class="mini-stat">
+              <span>Cortisol Load</span>
+              <strong id="e-cortisol" class="mono">18%</strong>
+            </div>
+            <div class="mini-stat">
+              <span>Bone BMD T-Score</span>
+              <strong id="e-bmd" class="mono">0.0</strong>
+            </div>
+            <div class="mini-stat">
+              <span>Lean Muscle</span>
+              <strong id="e-muscle" class="mono">0%</strong>
+            </div>
+            <div class="mini-stat">
+              <span>Basal Metabolic</span>
+              <strong id="e-bmr" class="mono">0 kcal</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: CELLULAR & MOLECULAR HALLMARKS -->
+        <div class="tab-pane" id="tab-cellular">
+          <div class="cellular-grid">
+            <div class="hallmark-card">
+              <div class="hm-top"><span>Telomere Length</span><strong id="c-telomere" class="mono">11.50 kb</strong></div>
+              <div class="bar-track"><div id="bar-telomere" class="bar-fill" style="width: 82%; background: #38bdf8;"></div></div>
+              <small>Hayflick crisis threshold ~4.5 kb</small>
+            </div>
+
+            <div class="hallmark-card">
+              <div class="hm-top"><span>Senescent Cell Burden</span><strong id="c-senescent" class="mono">0.00%</strong></div>
+              <div class="bar-track"><div id="bar-senescent" class="bar-fill" style="width: 1%; background: #f43f5e;"></div></div>
+              <small>Drives systemic SASP paracrine aging</small>
+            </div>
+
+            <div class="hallmark-card">
+              <div class="hm-top"><span>Systemic Inflammaging</span><strong id="c-inflamm" class="mono">4.0</strong></div>
+              <div class="bar-track"><div id="bar-inflamm" class="bar-fill" style="width: 4%; background: #fb923c;"></div></div>
+              <small>IL-6 / hs-CRP composite inflammatory index</small>
+            </div>
+
+            <div class="hallmark-card">
+              <div class="hm-top"><span>Mitochondrial Efficiency</span><strong id="c-mito" class="mono">96%</strong></div>
+              <div class="bar-track"><div id="bar-mito" class="bar-fill" style="width: 96%; background: #34d399;"></div></div>
+              <small>Oxidative phosphorylation ATP reserve</small>
+            </div>
+
+            <div class="hallmark-card">
+              <div class="hm-top"><span>Stem Cell Regenerative Pool</span><strong id="c-stem" class="mono">100%</strong></div>
+              <div class="bar-track"><div id="bar-stem" class="bar-fill" style="width: 100%; background: #a78bfa;"></div></div>
+              <small>Governs tissue renewal &amp; injury recovery</small>
+            </div>
+
+            <div class="hallmark-card">
+              <div class="hm-top"><span>Proteostasis / Autophagy</span><strong id="c-autophagy" class="mono">94%</strong></div>
+              <div class="bar-track"><div id="bar-autophagy" class="bar-fill" style="width: 94%; background: #2dd4bf;"></div></div>
+              <small>Protein folding &amp; damaged organelle clearance</small>
+            </div>
+
+            <div class="hallmark-card">
+              <div class="hm-top"><span>DNA Repair Capacity</span><strong id="c-repair" class="mono">92%</strong></div>
+              <div class="bar-track"><div id="bar-repair" class="bar-fill" style="width: 92%; background: #60a5fa;"></div></div>
+              <small id="c-mutations">Cumulative mutations: 0 / diploid cell</small>
+            </div>
+
+            <div class="hallmark-card">
+              <div class="hm-top"><span>Total Organism Cell Count</span><strong id="c-cells" class="mono">1</strong></div>
+              <small id="c-epidelta">Epigenetic clock delta: 0.0 yrs</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: LIFESPAN TRAJECTORY CHARTS -->
+        <div class="tab-pane" id="tab-charts">
+          <div class="chart-controls">
+            <div class="segmented" id="chart-mode-group">
+              <button data-mode="organs" class="active">Organs</button>
+              <button data-mode="cellular">Cellular</button>
+              <button data-mode="growth">Growth &amp; Vitals</button>
+            </div>
+          </div>
+          <div class="chart-box">
+            <canvas id="trajectory-canvas"></canvas>
+          </div>
+          <p class="hint-text">Dashed cyan line marks Birth (t = 0). Curves update continuously across the entire human lifecycle.</p>
+        </div>
+
+        <!-- TAB 4: MILESTONES & CLINICAL LOG -->
+        <div class="tab-pane" id="tab-events">
+          <div id="event-log" class="event-log"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: Post-Mortem Autopsy & Life Report -->
+  <div class="modal-backdrop hidden" id="modal-autopsy">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Lifecycle Summary &amp; Autopsy Report</h2>
+        <button class="btn-close" data-close="modal-autopsy">&times;</button>
+      </div>
+      <div id="autopsy-body" class="modal-body"></div>
+      <div class="modal-footer">
+        <button id="btn-autopsy-export" class="btn btn-secondary">Download JSON</button>
+        <button id="btn-autopsy-restart" class="btn btn-primary">Simulate New Life</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Monte Carlo Cohort Comparison Lab -->
+  <div class="modal-backdrop hidden" id="modal-cohort">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2>Monte Carlo Cohort Survival Lab (N = 40 per arm)</h2>
+        <button class="btn-close" data-close="modal-cohort">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="hint-text" style="margin-top:0">Compares full conception-to-death Kaplan-Meier survival curves across 4 genetic &amp; lifestyle trajectories.</p>
+        <div class="cohort-chart-box">
+          <canvas id="cohort-canvas"></canvas>
+        </div>
+        <div id="cohort-table-wrap" class="cohort-table-wrap"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-rerun-cohort" class="btn btn-secondary">Re-Sample Cohorts</button>
+        <button class="btn btn-primary" data-close="modal-cohort">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/ui/app.js"></script>
+</body>
+</html>

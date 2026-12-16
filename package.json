@@ -1,0 +1,19 @@
+{
+  "name": "human-lifecycle-sim",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Multi-scale simulation of human biology from conception until death",
+  "scripts": {
+    "start": "node server.js",
+    "cli": "node src/cli.js",
+    "assets:build": ".venv-blender/bin/python blender/build_human_assets.py",
+    "assets:preview": ".venv-blender/bin/python blender/render_previews.py",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  }
+}
